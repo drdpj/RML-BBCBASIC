@@ -35,7 +35,9 @@ vduch:  push bc
         push hl
         push ix
         push iy
+        push de             ; (taking the MODE 7 cursor off redraws a cell, using DE)
         call curs_off
+        pop de
         ld a,e
         call vdu
         ld a,(m7defer)      ; MODE 7 rows waiting to be drawn?
