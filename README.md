@@ -1,10 +1,13 @@
-# BBC BASIC (Z80) for the RML LINK 480Z
+# A 480Z edition of R. T. Russell's BBC BASIC (Z80)
 
-R. T. Russell's BBC BASIC (Z80) version 5, with a machine-dependent layer written for the Research Machines
+*An unofficial edition, not made or endorsed by R. T. Russell or the BBC.*
+
+R. T. Russell's BBC BASIC (Z80) version 5, unchanged, with a machine-dependent layer written for the Research Machines
 LINK 480Z: the BBC Micro's screen modes, MODE 7 teletext, graphics, SOUND/ENVELOPE, TIME, INKEY(-n) and the
 common OS calls, on the 480Z's own hardware. It runs under RM's CP/M 2.2F.
 
-There was a 480Z version of BBC BASIC in the 1980s; it has been lost. This is a new one.
+There was a 480Z version of BBC BASIC in the 1980s; it has been lost. This is a new edition, made by adding a
+480Z layer to his interpreter in the place his design provides for one.
 
 This repository is a fork of [rtrussell/BBCZ80](https://github.com/rtrussell/BBCZ80). His generic CP/M and Acorn
 Z80 Second Processor editions are still here as he left them (`src/`, `bin/cpm`, `bin/acorn`; his README is
@@ -221,7 +224,9 @@ frame blank, so the picture doesn't blank.
   (`src/CMOS480.Z80`, `src/RML.Z80`, `src/DIST480.Z80`) are marked as altered and stay under his licence.
 - The 480Z additions (`src/*.asm`, `tools/`, `demos/`, `test/`, `Makefile`) are Copyright (c) 2026 Daniel Jameson,
   GPL-3.0-or-later (`LICENSE`).
-- The name "BBC BASIC" is used by R. T. Russell with the BBC's permission, which he notes does not pass to
-  derived or forked works; this is a personal port for the 480Z, credited to his BBC BASIC (Z80).
+- "BBC BASIC" is the name of R. T. Russell's interpreter, used here only to say what this is. He uses the name
+  with the BBC's permission, which he notes does not pass to derived or forked works, so this project is not
+  called BBC BASIC: it is an unofficial 480Z edition of his BBC BASIC (Z80), not made or endorsed by him or the
+  BBC. The interpreter's own sign-on message is his and unchanged.
 - Hardware details come from MAME's `rm480z` driver (Robin Sergeant), RM's 480Z documentation and the 480Z's ROMs.
 - No Research Machines software or ROM contents are included; the CP/M system disc and MAME's ROMs are your own.
