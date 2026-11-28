@@ -1,0 +1,11 @@
+NEW
+5 *EXEC
+10 REM Sound: a tune with chords and a pitch envelope
+20 ENVELOPE 1,2,1,-1,0,4,4,0,126,0,0,-126,126,0
+30 RESTORE:FOR N%=1 TO 15:READ P%,D%
+40 SOUND 1,-15,P%,D%:SOUND 2,-10,P%-28,D%:SOUND 3,-10,P%-48,D%
+50 NEXT
+60 SOUND 1,1,101,20:SOUND 1,1,117,20
+70 PRINT "*FX210,2 gives a single voice, like an Acorn Electron"
+80 DATA 89,4,89,4,109,4,109,4,117,4,117,4,109,8,101,4,101,4,97,4,97,4,89,4,89,4,81,8,89,8
+RUN

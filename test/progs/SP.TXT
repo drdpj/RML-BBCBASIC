@@ -1,0 +1,8 @@
+NEW
+10 MODE 7:PRINT "MODE=";MODE;" PAGE=&";~PAGE;" HIMEM=&";~HIMEM
+20 T=TIME:FOR I=1 TO 60:PRINT "Line ";I;" the quick brown fox jumps over":NEXT:S=TIME-T
+30 MODE 3:T=TIME:FOR I=1 TO 60:PRINT "Line ";I;" the quick brown fox jumps over":NEXT:U=TIME-T
+40 PRINT "MODE 7 60 lines: ";S;" cs   MODE 3: ";U;" cs"
+50 PRINT "FREE ";HIMEM-TOP
+60 A=GET
+RUN

@@ -1,0 +1,7 @@
+NEW
+10 DIM C% 60
+20 P%=C%:[OPT 0:LD C,14:LD E,12:CALL 5:LD C,27:CALL 5:LD (C%+50),HL:LD C,14:LD E,0:CALL 5:RET:]
+30 CALL C%:A%=C%!50 AND &FFFF
+40 PRINT "ALV ";~A%;": ";~A%?0;" ";~A%?1;" ";~A%?19;" ";~A%?20;" ";~A%?21
+50 A=GET
+RUN

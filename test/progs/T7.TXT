@@ -1,0 +1,12 @@
+NEW
+10 MODE 7
+20 PRINT CHR$141;CHR$129;"Double height RED title"
+30 PRINT CHR$141;CHR$129;"Double height RED title"
+40 FOR C%=1 TO 7:PRINT CHR$(128+C%);"Colour ";C%;CHR$(144+C%);"0123456789:;";CHR$154;"0123456789:;":NEXT
+50 PRINT CHR$132;CHR$157;CHR$135;"White on blue background  "
+60 PRINT CHR$148;"\\\\\\";CHR$158;CHR$151;"~~~";"   held"
+70 PRINT "Symbols: # _ ` [ \\ ] ^ { | } ~"
+80 FOR I%=0 TO 63:PRINT CHR$(145+(I% MOD 7));CHR$(160+(I% AND 31)+(I% AND 32)*2);:NEXT
+90 PRINT
+100 PRINT "TIME=";TIME
+RUN

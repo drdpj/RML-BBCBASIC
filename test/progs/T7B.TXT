@@ -1,0 +1,8 @@
+NEW
+10 MODE 7
+20 PRINT CHR$141;CHR$129;"Double height RED title"
+30 PRINT CHR$141;CHR$129;"Double height RED title"
+40 PRINT CHR$132;CHR$157;CHR$135;"White on blue background  "
+50 PRINT TAB(5,10);"TAB(5,10)";TAB(0,24);"Bottom row 24";
+60 A=GET
+RUN
