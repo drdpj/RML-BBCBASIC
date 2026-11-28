@@ -22,7 +22,8 @@ gtype:  DB 0                ; 0 none, 1 EHR, 2 HR, 3 MR
 gcmask: DB 1                ; colours - 1
 gnative: DB 0
 hmode:  DB HM_OFF           ; HRG mode byte (memory closed)
-hopen:  DB 0
+hopen:  DB 0                ; 0 closed, 1 open, 2 paced (open in frame blanks only)
+popen:  DB 0
 wpage:  DB 0
 dpage:  DB 0
 xsh:    DB 2

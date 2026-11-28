@@ -291,7 +291,7 @@ m7flush:                    ; draw every dirty row now, with the HRG memory open
         ld (m7t0),hl
         ld a,(hopen)
         push af
-        call hrg_open
+        call hrg_paced
         ld a,(m7dirty)      ; all 25 rows, and a colour was missing: choose the colours afresh
         ld hl,m7dirty+1
         and (hl)
@@ -1188,9 +1188,7 @@ m7rebal:
         ld de,slotsav
         ld bc,4
         ldir
-        call hrg_open
-        call m7pick
-        call hrg_close
+        call m7pick         ; (palette writes in the frame blank)
         ld hl,slotc
         ld de,slotsav
         ld b,4

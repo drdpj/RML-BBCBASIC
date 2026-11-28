@@ -464,6 +464,7 @@ setmode:
         xor a
         ld (vflags),a
         ld (vqn),a
+        ld (m7defer),a      ; MODE 7 rows waiting to be drawn belong to the old screen
         ld (wpage),a
         ld (dpage),a
         ld a,(vmode)
@@ -534,7 +535,8 @@ osb_vdu:
         pop hl
         ld h,a
         ret
-.chr:   call readchar
+.chr:   call curs_off       ; the cursor isn't part of the screen
+        call readchar
         ld l,a
         ld a,(vmode)
         ld h,a

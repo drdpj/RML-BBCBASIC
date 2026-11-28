@@ -285,15 +285,11 @@ G_MOSKEY:
         sbc hl,de
         bit 7,h
         jr nz,.w
-        BCALL curs_off
-        pop de
+        pop de              ; (the cursor stays as it is: printing takes it off)
         pop bc
         or a
         ret
 .k:     call keytr
-        push af
-        BCALL curs_off
-        pop af
         pop de
         pop bc
         scf

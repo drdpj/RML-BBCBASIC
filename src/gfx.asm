@@ -24,9 +24,46 @@ hrg_open:                   ; open HRG memory (the graphics blank meanwhile)
 hrg_close:
         xor a
         ld (hopen),a
+        ld (popen),a
         ld a,(hmode)
         out (HC),a
         ret
+
+; Paced bulk access (hopen = 2): the memory is opened only in the frame blank, so the picture
+; never blanks; pace (called before each access) waits for the next frame blank when need be.
+hrg_paced:
+        ld a,(hopen)
+        or a
+        ret nz              ; already open or paced: carry on as we are
+        ld a,2
+        ld (hopen),a
+        xor a
+        ld (popen),a
+        ret
+
+pace:   in a,(HC)
+        and 2
+        jr z,.out
+        ld a,(popen)        ; in the frame blank: open if not yet
+        or a
+        ret nz
+.open:  ld a,(hmode)
+        and 0BFh
+        out (HC),a
+        ld a,1
+        ld (popen),a
+        ret
+.out:   ld a,(popen)        ; the blank is over: close, wait for the next one
+        or a
+        jr z,.w
+        ld a,(hmode)
+        out (HC),a
+        xor a
+        ld (popen),a
+.w:     in a,(HC)
+        and 2
+        jr z,.w
+        jr .open
 
 hrg_show:                   ; show MR page dpage
         ld a,(gtype)
@@ -40,9 +77,9 @@ hrg_show:                   ; show MR page dpage
         ld (hmode),a
         ld b,a
         ld a,(hopen)
-        or a
+        dec a
         ld a,b
-        jr z,.c
+        jr nz,.c
         and 0BFh
 .c:     out (HC),a
         ret
@@ -161,8 +198,8 @@ pal_set:
         ld c,a
 .one:   di                  ; (as RM's BASIC: nothing may delay the writes past the frame blank)
         ld a,(hopen)
-        or a
-        call z,vsync
+        cp 1
+        call nz,vsync
 .w:     ld a,e
         out (HY),a
         ld a,c
@@ -176,12 +213,14 @@ pal_set:
         add a,d
         ld c,a
         djnz .w
+        xor a               ; (paced access: the memory is closed now)
+        ld (popen),a
         ld a,(hmode)
         ld b,a
         ld a,(hopen)
-        or a
+        dec a
         ld a,b
-        jr z,.c
+        jr nz,.c
         and 0BFh
 .c:     out (HC),a
         ei
@@ -354,7 +393,31 @@ devy:                       ; HL = absolute logical y -> HL = device y (from the
 vclg:   ld a,(gtype)
         or a
         ret z
+        cp 3                ; whole window, plain colour, not 160x96 (two pages): clear at once
+        jr z,.rect
+        ld a,(gbga)
+        or a
+        jr nz,.rect
+        ld hl,(gwl)
+        ld a,h
+        or l
+        jr nz,.rect
+        ld hl,(gwb)
+        ld a,h
+        or l
+        jr nz,.rect
+        ld hl,(gwr)
+        ld de,(gwmax)
+        or a
+        sbc hl,de
+        jr nz,.rect
+        ld a,(gwt)
+        ld hl,ghmax
+        cp (hl)
+        jr nz,.rect
         ld a,(gbgc)
+        jp hrg_clear
+.rect:  ld a,(gbgc)
         ld (ccol),a
         ld a,(gbga)
         ld (cact),a
@@ -712,7 +775,11 @@ pset:   ld bc,(gwl)
 ; the end and then the start of a line blank, and do the access at once.
 hrmw:   ld a,(hopen)        ; read-modify-write: AND D, XOR E
         or a
-        jr nz,.o
+        jr z,.h
+        dec a
+        call nz,pace
+        jr .o
+.h:
         di
 .a:     in a,(HC)
         rra
@@ -734,7 +801,11 @@ hrmw:   ld a,(hopen)        ; read-modify-write: AND D, XOR E
 
 hwrE:   ld a,(hopen)        ; write E
         or a
-        jr nz,.o
+        jr z,.h
+        dec a
+        call nz,pace
+        jr .o
+.h:
         di
 .a:     in a,(HC)
         rra
@@ -752,7 +823,11 @@ hwrE:   ld a,(hopen)        ; write E
 
 hrd:    ld a,(hopen)        ; read into A
         or a
-        jr nz,.o
+        jr z,.h
+        dec a
+        call nz,pace
+        jr .o
+.h:
         di
 .a:     in a,(HC)
         rra
@@ -990,7 +1065,7 @@ hspan:  call cmp16x         ; x2 < x1: swap
         or a
         ld a,0
         jr nz,.op
-        call hrg_open
+        call hrg_paced
         ld a,1
 .op:    ld (sopen),a
         ld a,(sb1)
@@ -1237,7 +1312,7 @@ rectfill:
         ld c,e
         ld a,(hopen)
         push af
-        call hrg_open
+        call hrg_paced
 .r:     push bc
         ld c,b
         ld hl,(ax)
@@ -1277,7 +1352,7 @@ trifill:
         call .sort
         ld a,(hopen)
         push af
-        call hrg_open
+        call hrg_paced
         ld hl,(t0y)
         ld (ty),hl
 .row:   ld hl,(ty)          ; x on the long edge P0-P2
@@ -1382,7 +1457,7 @@ ellipse:
         ld (eryd),hl
         ld a,(hopen)
         push af
-        call hrg_open
+        call hrg_paced
         ld hl,0
         ld (ek),hl
         ld hl,(eryd)
@@ -1911,9 +1986,9 @@ curs_flash:                 ; called while waiting for a key
         ld a,(vflags)
         and 3               ; VDU 5 or cursor off
         ret nz
-        ld a,(timelo)
-        and 20h
-        jr z,curs_off
+        ld a,(timelo)       ; flash: on and off for 32 cs each. Only a change of state touches the
+        and 20h             ; screen, so polling the keyboard over and over doesn't flicker it
+        jp z,curs_off
         ld a,(cshown)
         or a
         ret nz
