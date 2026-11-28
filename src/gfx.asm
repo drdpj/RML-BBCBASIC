@@ -135,11 +135,35 @@ pal_set:
         ld a,(hl)
         cpl
         ld e,a
-        di                  ; (as RM's BASIC: nothing may delay the writes past the frame blank)
+        ; Which entries: on the real board a 320x192 pixel (2 bits) is shown through entries n, n+4,
+        ; n+8, n+12 (alternate columns use different ones) and a 640x192 pixel through every other
+        ; entry, so the colour goes in all of them. 160x96 uses the 16 entries directly.
+        ld b,1              ; B = how many entries, D = step between them
+        ld d,0
+        ld a,(m7)
+        or a
+        jr nz,.hr
+        ld a,(gtype)
+        cp 2
+        jr z,.hr
+        cp 1
+        jr nz,.one
+        ld b,8              ; 640x192
+        ld d,2
+        ld a,c
+        and 1
+        ld c,a
+        jr .one
+.hr:    ld b,4              ; 320x192 and MODE 7
+        ld d,4
+        ld a,c
+        and 3
+        ld c,a
+.one:   di                  ; (as RM's BASIC: nothing may delay the writes past the frame blank)
         ld a,(hopen)
         or a
         call z,vsync
-        ld a,e
+.w:     ld a,e
         out (HY),a
         ld a,c
         and 0Fh
@@ -148,6 +172,10 @@ pal_set:
         out (HC),a
         and 7Fh
         out (HC),a
+        ld a,c
+        add a,d
+        ld c,a
+        djnz .w
         ld a,(hmode)
         ld b,a
         ld a,(hopen)
@@ -237,8 +265,10 @@ gfx_defcols:
 DEFPAL4: DB 0,1,3,7         ; black, red, yellow, white
 pal_default:
         ld a,(gtype)
-        cp 2
-        jr c,.x             ; none or EHR
+        or a
+        ret z
+        cp 1
+        jr z,.two           ; 640x192: black and white
         ld a,(gcmask)
         cp 1
         jr z,.two
@@ -252,16 +282,12 @@ pal_default:
         cp 16
         jr nz,.s
 .x:     ret
-.two:   ld c,0
+.two:   ld c,0              ; 2 colours: black and white (pal_set fills the other entries)
         xor a
         call pal_set
-        ld a,7
         ld c,1
-.t:     call pal_set
-        inc c
-        bit 4,c
-        jr z,.t
-        ret
+        ld a,7
+        jp pal_set
 .four:  ld hl,DEFPAL4
         ld c,0
 .f:     ld a,(hl)
@@ -373,8 +399,8 @@ vgcol:  ld a,(vqb+1)        ; GCOL a,c
         ret
 
 vpal:   ld a,(gtype)        ; VDU 19,l,p,r,g,b
-        cp 2
-        ret c
+        or a
+        ret z
         ld a,(vqb)
         ld hl,gcmask
         and (hl)
