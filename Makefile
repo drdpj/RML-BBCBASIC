@@ -54,19 +54,38 @@ clean:
 
 .PHONY: all clean check bin
 
-# A bootable disc: a copy of your RM CP/M 2.2F system disc (SYSDISK, never changed) with both BASICs and the
-# demos. RM BASIC, MOVCPM, SYSGEN, TURNKEY, RELEASE.PRN and LIST.BAS are left off the copy to make room.
+# A bootable disc: a copy of your RM CP/M 2.2F system disc (SYSDISK, never changed) cut down to what boots CP/M
+# (the system tracks, CCP.SPR and the disc's label file) plus PIP and STAT, with both BASICs and the demos as
+# .BBC programs. DIAGDISC adds R. T. Russell's generic CP/M edition (BBCGEN.COM) and the lite build without
+# interrupt hooks (BBCNOIRQ.COM: no TIME, INKEY(-n) or sound), for finding hardware problems.
 SYSDISK ?=
+KEEP    := CCP.SPR PIP.COM STAT.COM D130984A
 DISC    := $(B)/BBCBASIC-480Z.IMD
+DIAG    := $(B)/BBCDIAG-480Z.IMD
 
 disc: $(DISC)
+diagdisc: $(DIAG)
 
-$(DISC): $(B)/BBCBASIC.COM $(B)/BBCLITE.COM $(wildcard demos/*.TXT)
+$(DISC): $(B)/BBCBASIC.COM $(B)/BBCLITE.COM $(wildcard demos/*.BBC)
 	@test -n "$(SYSDISK)" || { echo "set SYSDISK to your RM CP/M 2.2F system disc image (e.g. in local.mk)"; exit 1; }
 	cp "$(SYSDISK)" $@
 	chmod 644 $@
-	cpmdw rm $@ 0:BASIC.COM 0:MOVCPM.COM 0:RELEASE.PRN 0:LIST.BAS 0:TURNKEY.COM 0:SYSGEN.COM --force >/dev/null
-	cpmdw put $@ $(B)/BBCBASIC.COM $(B)/BBCLITE.COM demos/*.TXT 0: >/dev/null
+	cpmdw ls $@ | awk 'NR>1 {print $$1}' | grep -v -x -F $(foreach k,$(KEEP),-e 0:$(k)) | xargs -r cpmdw rm $@ --force >/dev/null
+	cpmdw put $@ $(B)/BBCBASIC.COM $(B)/BBCLITE.COM demos/*.BBC 0: >/dev/null
 	cpmdw ls $@
 
-.PHONY: disc
+$(B)/BBCNOIRQ.COM: $(DEPS)
+	cd $(B) && $(SJASM) --nologo --msg=war -DLITE -DNOIRQ bbc480z.asm
+	mv $(B)/bbc480z-lite.com $@
+
+$(DIAG): $(DISC) bin/cpm/BBCBASIC.COM $(B)/BBCNOIRQ.COM
+	cp $(DISC) $@
+	cp bin/cpm/BBCBASIC.COM $(B)/BBCGEN.COM
+	cpmdw put $@ $(B)/BBCGEN.COM $(B)/BBCNOIRQ.COM 0: >/dev/null
+	cpmdw ls $@
+
+# Tokenise the demos (needs MAME: BBC BASIC itself does it)
+demos: $(B)/BBCBASIC.COM
+	python3 tools/mkbbc.py demos demos/TELETEXT.TXT demos/GRAPHICS.TXT demos/MUSIC.TXT
+
+.PHONY: disc diagdisc demos

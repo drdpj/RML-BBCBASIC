@@ -66,6 +66,10 @@ G_MOSINI:
         ld de,vecsave
         ld bc,8
         ldir
+    IFDEF NOIRQ
+        ei                  ; diagnostic build: no interrupt hooks at all
+        jr .nohooks
+    ENDIF
         ld hl,(vecbase)
         ld de,isr_tone      ; channel 0: tone generator
         ld (hl),e
@@ -92,6 +96,7 @@ G_MOSINI:
         ld a,125            ; 4 MHz / 256 / 125 = 125 Hz
         out (CTC1),a
         ei
+.nohooks:
     IFNDEF LITE
         call bank_setup     ; find a RAM block for the banked part and copy it there
     ENDIF

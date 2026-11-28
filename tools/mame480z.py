@@ -27,7 +27,8 @@ for f in FIELDS:
     KEY[f[0]] = f
     KEY[f[2]] = "Shift+" + f
 for c in "abcdefghijklmnopqrstuvwxyz":
-    KEY[c] = KEY[c.upper()] = f"{c} {c.upper()}"   # Caps Lock is on at boot on the 480Z? typed as-is
+    KEY[c] = f"{c} {c.upper()}"
+    KEY[c.upper()] = "Shift+" + KEY[c]
 KEY[" "] = "Space"
 KEY["\n"] = "Carriage Return"
 

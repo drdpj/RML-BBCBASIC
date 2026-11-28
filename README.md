@@ -39,17 +39,24 @@ A>BBCBASIC PROGNAME       (CHAINs PROGNAME.BBC)
 >*BYE                     (back to CP/M; *QUIT too)
 ```
 
-It starts in MODE 3 (80 columns). Programs are saved as `.BBC` files, as with every Z80 BBC BASIC. A program typed
-into a text file (lines ending in CR, CR LF is fine) can be loaded with `*EXEC FILE.TXT`; the demos on the disc
-work that way and begin with `*EXEC` on its own, which closes the file so that `GET` reads the keyboard.
+It starts in MODE 3 (80 columns). Programs are saved as `.BBC` files, as with every Z80 BBC BASIC. `*CAT`, `*DIR`
+and `*.` list the `.BBC` files (`*DIR *.*` lists everything). A program typed into a text file (lines ending in CR;
+CR LF is fine) can be typed in with `*EXEC FILE.TXT`.
 
-The disc made by `make disc` holds both BASICs and three demos:
+The disc made by `make disc` is cut down to what boots CP/M, plus PIP and STAT, with both BASICs and three demos:
 
 ```
->*EXEC TELETEXT.TXT       (full build: a teletext page)
->*EXEC GRAPHICS.TXT       (MODE 1, MODE 2 and the 480Z's MODE 12)
->*EXEC MUSIC.TXT          (chords and an envelope)
+>CHAIN "TELETEXT"         (full build: a teletext page)
+>CHAIN "GRAPHICS"         (MODE 1, MODE 2 and the 480Z's MODE 12)
+>CHAIN "MUSIC"            (chords and an envelope)
 ```
+
+The demos' text is in `demos/*.TXT`; `make demos` turns them into `.BBC` files by having BBC BASIC itself type
+and save them in MAME (`tools/mkbbc.py`).
+
+`make diagdisc` makes the same disc with two more programs for tracking down problems on real hardware:
+`BBCGEN.COM`, R. T. Russell's generic CP/M edition unchanged (CP/M console only, no graphics), and `BBCNOIRQ.COM`,
+the lite build without the 480Z MOS's interrupt hooks (no TIME, INKEY(-n) or SOUND).
 
 ## Screen modes
 
@@ -145,13 +152,14 @@ when channel 1 is quiet, as on an Acorn Electron (the lite build always works th
 
 ```
 make            # build/BBCBASIC.COM and build/BBCLITE.COM
-make disc       # build/BBCBASIC-480Z.IMD: a copy of your CP/M 2.2F system disc (SYSDISK) with both
+make disc       # build/BBCBASIC-480Z.IMD: your CP/M 2.2F system disc (SYSDISK) cut down, with both BASICs
+make diagdisc   # build/BBCDIAG-480Z.IMD: the same plus BBCGEN.COM and BBCNOIRQ.COM
+make demos      # demos/*.BBC from demos/*.TXT (needs MAME)
 ```
 
 You need Python 3, [sjasmplus](https://github.com/z00m128/sjasmplus) (`SJASM`) and, for the disc,
 [cpmdw](https://github.com/drdpj/DiskWranglerCore) and an RM CP/M 2.2F system disc image of your own (`SYSDISK`,
-copied and never changed; RM BASIC, MOVCPM, SYSGEN, TURNKEY, RELEASE.PRN and LIST.BAS are left off the copy to make
-room). `SJASM` and `SYSDISK` can be set in a `local.mk`. `make bin` copies the two .COM files to `bin/rml480z`.
+copied and never changed; the copy keeps only the system tracks, CCP.SPR, the disc's label file, PIP and STAT). `SJASM` and `SYSDISK` can be set in a `local.mk`. `make bin` copies the two .COM files to `bin/rml480z`.
 
 R. T. Russell's sources are written for SLR's Z80ASM and LINK under CP/M. `tools/slr2sjasm.py` turns the modules
 into one sjasmplus source, each module's own symbols renamed so they don't clash. `make check` uses it to build
@@ -174,9 +182,11 @@ The build is:
 
 `tools/runprog.sh PROG.TXT OUT SECONDS` boots a copy of the system disc in MAME's `rm480z`, starts BBC BASIC,
 `*EXEC`s the program and saves a snapshot (`tools/mame480z.py`, `tools/harness.lua`; set `RM480Z_MAME` and
-`RM480Z_ROMS` in `local.env`). `test/progs` has the test programs. `DEMO_HRGCHECK=1` counts any HRG access the
+`RM480Z_ROMS` in `local.env`). `test/progs` has the test programs. MAME writes a disc back as 80 tracks with
+every other one empty; `tools/imdfix.py` puts it back to 40 so that cpmdw can read the files. `DEMO_HRGCHECK=1` counts any HRG access the
 real board would refuse (memory closed and not in a blank) and palette writes outside the frame blank: none in the
-tests. Tested in MAME only so far, which emulates 256K.
+tests. Tested in MAME (which emulates 256K) and starting on a real 480Z: **SAVE hangs on a real machine after
+creating the file** (being investigated with the diagnostic disc).
 
 ## How it works
 
