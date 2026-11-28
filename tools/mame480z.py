@@ -52,6 +52,7 @@ def main():
     ap.add_argument("--window", action="store_true")
     ap.add_argument("--wav")
     ap.add_argument("--ram", help="RAM size, e.g. 128K")
+    ap.add_argument("--machine", default="rm480z", help="rm480z (ROS 2.2) or rm480za (ROS 1.2D)")
     ap.add_argument("--raw", action="append", default=[], help="extra 'time:Field' key presses")
     a = ap.parse_args()
     out = Path(a.outdir)
@@ -69,7 +70,7 @@ def main():
         keys += r.split(";")
     keys.sort(key=lambda k: float(k.split(":", 1)[0]))
     env = dict(os.environ, DEMO_KEYS=";".join(keys), DEMO_SNAP=a.snap)
-    args = [MAME, "rm480z", "-rompath", ROMS, "-flop1", str(img.resolve()),
+    args = [MAME, a.machine, "-rompath", ROMS, "-flop1", str(img.resolve()),
             "-autoboot_script", str(HERE / "harness.lua"), "-skip_gameinfo"]
     if a.ram:
         args += ["-ramsize", a.ram]

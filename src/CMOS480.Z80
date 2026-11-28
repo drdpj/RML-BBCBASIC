@@ -180,6 +180,7 @@ LOAD1:	POP	BC
 	CALL	CLOSE
 	POP	AF
 	CCF
+	RET			;(480Z: WAS 'OSCALL: RET', NOW IN RML.Z80)
 ;
 ;OSOPEN - Open a file for reading or writing.
 ;   Inputs: HL addresses filename (term CR)
