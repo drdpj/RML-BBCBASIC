@@ -3,8 +3,8 @@
 ;
 ;  Four channels as on the BBC Micro (0 = noise, 1-3 = tones), each with a queue of 4 notes.
 ;  The sequencer runs 100 times a second from the clock interrupt. One voice sounds at a time:
-;  when several channels are playing, the speaker cycles between them every 2 centiseconds
-;  (an arpeggio). CTC channel 0 makes the tone: it interrupts every TC*16 cycles and the speaker
+;  by default the lowest-numbered tone channel that is playing (channel 1 usually has the tune),
+;  then noise; the others keep time silently. *FX210,3 cycles between them every 6 cs instead. CTC channel 0 makes the tone: it interrupts every TC*16 cycles and the speaker
 ;  flips every K interrupts (PTAB). Pitch envelopes are followed; amplitude only decides
 ;  whether a note is heard.
 ; =============================================================================================
@@ -228,46 +228,50 @@ snd_cs: ld ix,sndch
         or (hl)
         ld (sndact),a
         ret
-.some:  ld a,(sndstyle)
-    IFNDEF LITE
-        or a
-        jr z,.multi
-    ENDIF
-        dec a
-        jr nz,.elk
+.some:  ld a,(sndstyle)     ; 0 melody priority, 1 off, 2 Electron, 3 arpeggio
+        cp 1
+        jr nz,.on
         ld a,0FFh           ; off: notes are timed but not heard
         ld (s_cur),a
         jp tone_off
-.elk:   ld a,1              ; Electron style: channel 1 (tones on 2 and 3 are silent), else noise
+.on:
+    IFNDEF LITE
+        cp 3
+        jr z,.multi
+        cp 2
+        ld hl,PRIO0         ; channels in order of priority, 0FFh at the end
+        jr nz,.pr
+    ENDIF
+        ld hl,PRIO2         ; Electron style (always, in the lite build): 1, then noise
+.pr:    ld a,(hl)
+        inc hl
+        cp 0FFh
+        jr z,.quiet
+        push hl
+        push af
         call chptr
+        pop af
+        pop hl
+        ld b,a
         ld a,(ix+C_ACT)
         or a
-        jr z,.elk0
+        jr z,.pr
         ld a,(ix+C_AMP)
         or a
-        ld a,1
-        jr nz,.found1
-.elk0:  xor a
-        call chptr
-        ld a,(ix+C_ACT)
-        or a
-        jr z,.quiet
-        ld a,(ix+C_AMP)
-        or a
-        jr z,.quiet
-        xor a
-.found1:
+        jr z,.pr
+        ld a,b
         push af
         jr .found
 .quiet: ld a,0FFh
         ld (s_cur),a
         jp tone_off
     IFNDEF LITE
-.multi: ld hl,s_arp         ; every 2 cs move to the next sounding channel
+.multi: ld hl,s_arp         ; every 6 cs move to the next sounding channel
         inc (hl)
         ld a,(hl)
-        and 1
-        jr nz,.keep
+        cp 6
+        jr c,.keep
+        ld (hl),0
         ld a,(s_sel)
         inc a
         and 3
@@ -419,6 +423,9 @@ snd_env:                    ; one centisecond of the pitch envelope
     ENDIF
 
 ; ---- the tone generator ----------------------------------------------------------------------------
+PRIO0:  DB 1,2,3,0,0FFh      ; melody priority: the lowest-numbered tone channel, noise last
+PRIO2:  DB 1,0,0FFh         ; Electron style: channel 1, else noise
+
 tone_set:                   ; C = channel (0 = noise), B = pitch
         ld a,c
         or a

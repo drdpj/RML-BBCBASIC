@@ -456,7 +456,7 @@ osbyte: cp 128
         cp 4
         ret nc
         jp snd_flush
-.sndst: ld a,l              ; *FX210,0 sound on, 1 off, 2 one voice (as an Acorn Electron)
+.sndst: ld a,l              ; *FX210: 0 melody priority, 1 off, 2 Electron style, 3 arpeggio
         ld (sndstyle),a
         ret
 
@@ -641,7 +641,7 @@ tmode:  DB 0
 spk:    DB 0
 lfsr:   DB 1
     IFNDEF LITE
-sndstyle: DB 0              ; *FX210: 0 four channels, 1 off, 2 Electron-style single voice
+sndstyle: DB 0              ; *FX210: 0 melody priority, 1 off, 2 Electron style, 3 arpeggio
     ELSE
 sndstyle: DB 2              ; lite: a single voice (0 and 2 are the same)
     ENDIF

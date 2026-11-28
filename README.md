@@ -15,7 +15,7 @@ There are two builds from the same source:
 | | `BBCBASIC.COM` (full) | `BBCLITE.COM` (lite) |
 |---|---|---|
 | MODE 7 | teletext drawn on the HRG board, 25 rows, colour | same as MODE 6, as on an Acorn Electron |
-| Sound | four channels (an arpeggio on the one speaker), pitch envelopes | one voice, like an Electron |
+| Sound | four channels on the one speaker: the tune (lowest channel) is heard, pitch envelopes | one voice, like an Electron |
 | Memory for programs (`HIMEM-PAGE`) | 27,648 bytes | 23,296 bytes |
 | Needs | a 128K or 256K 480Z with the last 16K of drive M: free | any 480Z with the HRG board for graphics |
 
@@ -132,12 +132,17 @@ rectangles (96-103), parallelograms (112-119), circles and filled circles (144-1
 
 `SOUND` and `ENVELOPE` work as on the BBC Micro, on the 480Z's speaker: four channels with queues of four notes
 (`ADVAL(-5)` to `ADVAL(-8)` give the free places), durations in twentieths of a second, pitch in quarter
-semitones (53 is middle C), channel 0 noise. There is one speaker, so when several channels play together the full
-build cycles between them every 2 cs. Pitch envelopes are followed; amplitude only decides whether a note is
+semitones (53 is middle C), channel 0 noise. Pitch envelopes are followed; amplitude only decides whether a note is
 heard. `VDU 7` beeps.
 
-`*FX210,0` four channels (full build default), `*FX210,1` silent, `*FX210,2` one voice: channel 1, or channel 0
-when channel 1 is quiet, as on an Acorn Electron (the lite build always works this way).
+There is one 1-bit speaker, so one note sounds at a time. `*FX210` chooses which:
+
+| `*FX210,n` | |
+|---|---|
+| 0 | melody priority (the full build's default): the lowest-numbered tone channel that is playing, then noise; the other channels keep time silently. Channel 1 usually carries the tune |
+| 1 | silent (notes still take their time) |
+| 2 | as an Acorn Electron: channel 1, or noise when channel 1 is quiet (the lite build always works this way) |
+| 3 | arpeggio: cycle between the channels that are playing, 6 cs each, so chords are heard as broken chords |
 
 ## OS calls
 
