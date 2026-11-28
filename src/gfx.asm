@@ -47,18 +47,6 @@ hrg_show:                   ; show MR page dpage
 .c:     out (HC),a
         ret
 
-hsync:                      ; return at the start of a line blank (at once in the frame blank)
-        in a,(HC)
-        and 2
-        ret nz
-.a:     in a,(HC)
-        rra
-        jr c,.a
-.b:     in a,(HC)
-        rra
-        jr nc,.b
-        ret
-
 vsync:                      ; return at the start of the frame blank
         in a,(HC)
         and 2
@@ -147,6 +135,7 @@ pal_set:
         ld a,(hl)
         cpl
         ld e,a
+        di                  ; (as RM's BASIC: nothing may delay the writes past the frame blank)
         ld a,(hopen)
         or a
         call z,vsync
@@ -167,6 +156,7 @@ pal_set:
         jr z,.c
         and 0BFh
 .c:     out (HC),a
+        ei
         pop hl
         pop de
         pop bc
@@ -690,14 +680,64 @@ pset:   ld bc,(gwl)
         ret nc
         call pixaddr        ; port row/column set, A = pixel mask
         call mkops
-        ld a,(hopen)
+        jp hrmw
+
+; HRG data access as RM's own BASIC does it: unless the memory is open, interrupts off, wait for
+; the end and then the start of a line blank, and do the access at once.
+hrmw:   ld a,(hopen)        ; read-modify-write: AND D, XOR E
         or a
-        call z,hsync
+        jr nz,.o
+        di
+.a:     in a,(HC)
+        rra
+        jr c,.a
+.b:     in a,(HC)
+        rra
+        jr nc,.b
         in a,(HD)
         and d
-        or e
-        xor l
+        xor e
         out (HD),a
+        ei
+        ret
+.o:     in a,(HD)
+        and d
+        xor e
+        out (HD),a
+        ret
+
+hwrE:   ld a,(hopen)        ; write E
+        or a
+        jr nz,.o
+        di
+.a:     in a,(HC)
+        rra
+        jr c,.a
+.b:     in a,(HC)
+        rra
+        jr nc,.b
+        ld a,e
+        out (HD),a
+        ei
+        ret
+.o:     ld a,e
+        out (HD),a
+        ret
+
+hrd:    ld a,(hopen)        ; read into A
+        or a
+        jr nz,.o
+        di
+.a:     in a,(HC)
+        rra
+        jr c,.a
+.b:     in a,(HC)
+        rra
+        jr nc,.b
+        in a,(HD)
+        ei
+        ret
+.o:     in a,(HD)
         ret
 
 cmp16:                      ; carry if HL < BC (signed, small values)
@@ -775,7 +815,7 @@ pixaddr:
         ld a,0CCh
         ret
 
-; mkops: A = pixel mask -> D = AND, E = OR, L = XOR for the current colour byte and action
+; mkops: A = pixel mask -> D = AND mask, E = XOR mask for the current colour byte and action
 mkops:  ld b,a
         ld a,(ccolb)
         and b
@@ -793,32 +833,28 @@ mkops:  ld b,a
         jr z,.inv
         ld d,0FFh           ; 5+: no change
         ld e,0
-        ld l,0
         ret
 .set:   ld a,b
         cpl
         ld d,a
         ld e,c
-        ld l,0
         ret
-.or:    ld d,0FFh
+.or:    ld a,c
+        cpl
+        ld d,a
         ld e,c
-        ld l,0
         ret
 .and:   ld a,b
         cpl
         or c
         ld d,a
         ld e,0
-        ld l,0
         ret
 .eor:   ld d,0FFh
-        ld e,0
-        ld l,c
+        ld e,c
         ret
 .inv:   ld d,0FFh
-        ld e,0
-        ld l,b
+        ld e,b
         ret
 
 ; ---- horizontal spans ---------------------------------------------------------------------------
@@ -959,20 +995,9 @@ hspan:  call cmp16x         ; x2 < x1: swap
         ld a,h
         or a
         jr nz,.rmw
-        ld a,(hopen)        ; set: no need to read
-        or a
-        call z,hsync
-        ld a,e
-        out (HD),a
+        call hwrE           ; set: no need to read
         jr .mid
-.rmw:   ld a,(hopen)
-        or a
-        call z,hsync
-        in a,(HD)
-        and d
-        or e
-        xor l
-        out (HD),a
+.rmw:   call hrmw
         jr .mid
 .last:  ld a,c
         out (HX),a
@@ -985,14 +1010,7 @@ hspan:  call cmp16x         ; x2 < x1: swap
 .wr:    push bc             ; A = mask: read-modify-write the byte at the current column
         push hl
         call mkops
-        ld a,(hopen)
-        or a
-        call z,hsync
-        in a,(HD)
-        and d
-        or e
-        xor l
-        out (HD),a
+        call hrmw
         pop hl
         pop bc
         ret
@@ -1670,10 +1688,7 @@ point:  ld (ix+4),0FFh
         push hl
         call pixaddr
         ld c,a              ; mask
-        ld a,(hopen)
-        or a
-        call z,hsync
-        in a,(HD)
+        call hrd
         and c
         ld c,a
         pop hl

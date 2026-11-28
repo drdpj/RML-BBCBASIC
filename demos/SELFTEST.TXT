@@ -19,7 +19,7 @@ NEW
 155 PRINT "   press an arrow key: ";:K%=GET:PRINT K%:PROCok(K%>=136 AND K%<=139,"arrow -> 136-139")
 160 PRINT:PRINT "4. Sound: you should hear a scale, then a chord arpeggio"
 170 RESTORE 320:FOR N%=1 TO 8:READ P:SOUND 1,-15,P,3:NEXT
-180 SOUND 1,-15,89,20:SOUND 2,-15,105,20:SOUND 3,-15,117,20
+180 REPEAT UNTIL ADVAL(-6)=4:SOUND 1,-15,89,20:SOUND 2,-15,105,20:SOUND 3,-15,117,20
 190 T%=TIME:REPEAT UNTIL ADVAL(-6)=4 OR TIME-T%>1000:PROCok(ADVAL(-6)=4,"sound queue empties")
 200 PRINT:PRINT "Press a key for the screens"
 210 A=GET

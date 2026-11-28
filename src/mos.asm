@@ -33,9 +33,9 @@ HD      EQU 3Bh
 FW_CTL2 EQU 0FF02h          ; the firmware's copy of port 1Ah
 
 HM_OFF  EQU 66h             ; HRG mode bytes: graphics off, text on
-HM_EHR  EQU 46h
-HM_HR   EQU 56h
-HM_MR   EQU 76h             ; +08h for page 1
+HM_EHR  EQU 47h             ; (bit 0 set, as RM's BASIC does: MAME ignores it, the real board doesn't)
+HM_HR   EQU 57h
+HM_MR   EQU 77h             ; +08h for page 1
 
 BDOS    EQU 5
 

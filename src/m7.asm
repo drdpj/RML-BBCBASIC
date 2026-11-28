@@ -675,15 +675,13 @@ m7cell:
         out (HX),a
         ld c,a
         inc c
-        ld a,(hopen)
-        or a
-        call z,hsync
-        ld a,d
-        out (HD),a
+        push de             ; one byte a line blank
+        ld e,d
+        call hwrE
+        pop de
         ld a,c
         out (HX),a
-        ld a,e
-        out (HD),a
+        call hwrE
         pop hl
         pop bc
         djnz .ln
@@ -1005,13 +1003,10 @@ m7curs_on:
         out (HX),a
         ld c,a
         inc c
-        call hsync
-        ld a,e
-        out (HD),a
+        call hwrE
         ld a,c
         out (HX),a
-        ld a,e
-        out (HD),a
+        call hwrE
         ld a,(cy)           ; the cell is no longer blank
         ld (rrow),a
         ld a,(cx)
