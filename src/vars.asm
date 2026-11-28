@@ -71,6 +71,12 @@ sx1:    DW 0
 sx2:    DW 0
 sy:     DB 0
 smask:  DB 0
+spl:    DB 0
+spr:    DB 0
+sb1:    DB 0
+sb2:    DB 0
+sml:    DB 0
+smr:    DB 0
 sopen:  DB 0
 t0x:    DW 0
 t0y:    DW 0

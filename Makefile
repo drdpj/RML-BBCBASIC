@@ -86,6 +86,6 @@ $(DIAG): $(DISC) bin/cpm/BBCBASIC.COM $(B)/BBCNOIRQ.COM
 
 # Tokenise the demos (needs MAME: BBC BASIC itself does it)
 demos: $(B)/BBCBASIC.COM
-	python3 tools/mkbbc.py demos demos/TELETEXT.TXT demos/GRAPHICS.TXT demos/MUSIC.TXT
+	python3 tools/mkbbc.py demos demos/TELETEXT.TXT demos/GRAPHICS.TXT demos/MUSIC.TXT demos/SELFTEST.TXT
 
 .PHONY: disc diagdisc demos

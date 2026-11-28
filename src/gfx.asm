@@ -852,64 +852,138 @@ hspan:  call cmp16x         ; x2 < x1: swap
         ret c               ; nothing left
         ld (sx1),hl
         ld (sx2),de
-        ex de,hl            ; long spans: open the memory (the graphics blink, briefly)
-        or a
-        sbc hl,de
-        ld de,24
-        ld a,(hopen)
-        or a
-        jr nz,.no
-        call cmp16x
-        jr nc,.no
-        call hrg_open
-        ld a,1
-        jr .go
-.no:    xor a
-.go:    ld (sopen),a
+        ; whole bytes: B1 = first byte, B2 = last, with masks for the pixels in each end byte
+        ld a,(gtype)
+        ld b,3              ; pixels per byte: 8 (EHR), 4 (HR), 2 (MR) -> shift 3, 2, 1
+        ld c,7
+        cp 1
+        jr z,.g
+        dec b
+        ld c,3
+        cp 2
+        jr z,.g
+        dec b
+        ld c,1
+.g:     ld a,l              ; left end: pixel number within the byte
+        and c
+        ld (spl),a
+        ld a,e
+        and c
+        ld (spr),a
+        push bc
+.s1:    srl h               ; HL = first byte
+        rr l
+        djnz .s1
+        pop bc
+        push hl
+.s2:    srl d               ; DE = last byte
+        rr e
+        djnz .s2
+        pop hl
+        ld a,l
+        ld (sb1),a
+        ld a,e
+        ld (sb2),a
+        ; masks: index into the table for this graphics type
+        ld a,(gtype)
+        dec a
+        add a,a
+        add a,a
+        add a,a
+        add a,a             ; 16 bytes per type: 8 left masks, 8 right masks
+        ld e,a
+        ld d,0
+        ld hl,SPMASK
+        add hl,de
+        push hl
+        ld a,(spl)
+        add a,l
+        ld l,a
+        jr nc,.m1
+        inc h
+.m1:    ld a,(hl)
+        ld (sml),a
+        pop hl
+        ld a,(spr)
+        add a,8
+        add a,l
+        ld l,a
+        jr nc,.m2
+        inc h
+.m2:    ld a,(hl)
+        ld (smr),a
+        ; row and first column out
         ld hl,(sx1)
-.px:    push hl
         ld a,(sy)
         ld e,a
         ld d,0
-        call pixaddr        ; row and column out, mask of this pixel
-        ld (smask),a
-        pop hl
-.more:  ld de,(sx2)
-        push hl
+        call pixaddr
+        ld a,(sb2)          ; long spans: open the memory (the graphics blink briefly)
+        ld hl,sb1
+        sub (hl)
+        cp 6
+        ld a,0
+        jr c,.op
+        ld a,(hopen)
         or a
-        sbc hl,de
-        pop hl
-        jr nc,.byte         ; that was the last pixel
-        inc hl
-        ld a,(gtype)        ; a new byte starts where (x AND pixels-per-byte - 1) = 0
-        ld b,7
-        cp 1
-        jr z,.t
-        ld b,3
-        cp 2
-        jr z,.t
-        ld b,1
-.t:     ld a,l
-        and b
-        jr z,.next
-        push hl
-        call pixmask
-        pop hl
-        ld b,a
-        ld a,(smask)
-        or b
-        ld (smask),a
-        jr .more
-.next:  push hl
+        ld a,0
+        jr nz,.op
+        call hrg_open
+        ld a,1
+.op:    ld (sopen),a
+        ld a,(sb1)
+        ld c,a
+        ld a,(sb2)
+        cp c
+        ld a,(sml)
+        jr nz,.first
+        ld hl,smr           ; one byte: both ends in it
+        and (hl)
         call .wr
-        pop hl
-        jr .px
-.byte:  call .wr
-        ld a,(sopen)
+        jr .done
+.first: call .wr            ; first byte
+        ld a,(ccolb)        ; middle bytes: the whole byte
+        ld e,a
+        ld a,0FFh
+        call mkops          ; (uses C)
+        ld a,(sb1)
+        ld c,a
+        ld a,(cact)
+        ld h,a
+.mid:   inc c
+        ld a,(sb2)
+        cp c
+        jr z,.last
+        ld a,c
+        out (HX),a
+        ld a,h
+        or a
+        jr nz,.rmw
+        ld a,(hopen)        ; set: no need to read
+        or a
+        call z,hsync
+        ld a,e
+        out (HD),a
+        jr .mid
+.rmw:   ld a,(hopen)
+        or a
+        call z,hsync
+        in a,(HD)
+        and d
+        or e
+        xor l
+        out (HD),a
+        jr .mid
+.last:  ld a,c
+        out (HX),a
+        ld a,(smr)
+        call .wr
+.done:  ld a,(sopen)
         or a
         ret z
         jp hrg_close
-.wr:    ld a,(smask)
+.wr:    push bc             ; A = mask: read-modify-write the byte at the current column
+        push hl
         call mkops
         ld a,(hopen)
         or a
@@ -919,7 +993,15 @@ hspan:  call cmp16x         ; x2 < x1: swap
         or e
         xor l
         out (HD),a
+        pop hl
+        pop bc
         ret
+
+; end masks for hspan: per graphics type, 8 left masks (pixel n to the end of the byte), then 8 right
+; masks (the start of the byte to pixel n)
+SPMASK: DB 0FFh,7Fh,3Fh,1Fh,0Fh,07h,03h,01h, 80h,0C0h,0E0h,0F0h,0F8h,0FCh,0FEh,0FFh   ; EHR: bit 7 = left
+        DB 0FFh,0FCh,0F0h,0C0h,0,0,0,0,         03h,0Fh,3Fh,0FFh,0,0,0,0              ; HR: bits 1-0 = left
+        DB 0FFh,0CCh,0,0,0,0,0,0,               33h,0FFh,0,0,0,0,0,0                  ; MR: 33h = left
 
 cmp16x:                     ; carry if DE < HL (signed)
         push hl

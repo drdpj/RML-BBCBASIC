@@ -443,12 +443,10 @@ osbyte: cp 128
 .flush: ld a,l              ; *FX15,0 all buffers; *FX15,1 the keyboard
         or a
         call z,snd_reset
-.flk:   push hl
-.fl1:   ld c,6
-        ld e,0FFh
-        call bdos_s
-        or a
-        jr nz,.fl1
+.flk:   push hl              ; read keys until none is left (through OSKEY, which also takes the
+.fl1:   ld hl,0              ; key CMOS may be holding back from its Escape check)
+        call G_OSKEY
+        jr c,.fl1
         pop hl
         ret
 .flb:   ld a,l              ; *FX21,n: 0 keyboard, 4-7 sound channel 0-3
