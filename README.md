@@ -190,8 +190,14 @@ The build is:
 `RM480Z_ROMS` in `local.env`). `test/progs` has the test programs. MAME writes a disc back as 80 tracks with
 every other one empty; `tools/imdfix.py` puts it back to 40 so that cpmdw can read the files. `DEMO_HRGCHECK=1` counts any HRG access the
 real board would refuse (memory closed and not in a blank) and palette writes outside the frame blank: none in the
-tests. Tested in MAME (which emulates 256K) and starting on a real 480Z: **SAVE hangs on a real machine after
-creating the file** (being investigated with the diagnostic disc).
+tests. Tested in MAME (ROS 2.2 and ROS 1.2D, 256K) and on a real 256K LINK 480Z with ROS 1.2D, the HRG colour
+board and an RMFloppyEmu disc unit: `SELFTEST` passes, and every mode, the demos, files and sound work.
+
+The real HRG board differs from MAME's model in ways that matter, all handled the way RM's own BASIC does it:
+the mode bytes have bit 0 set (47h, 57h, 77h); a pixel is read and written straight after the start of a line
+blank with interrupts off; and in 320x192 (and MODE 7) alternate columns show palette entries n+4, n+8 or n+12,
+in 640x192 every other entry, so each colour is written to all of them. Bulk drawing opens the memory only in the
+frame blank, so the picture doesn't blank.
 
 ## How it works
 
