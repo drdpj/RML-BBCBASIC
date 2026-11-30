@@ -402,7 +402,20 @@ vtwin:  ld a,(vqb)          ; VDU 28,l,b,r,t
         ld (wt),a
         ld a,c
         ld (wb),a
-        jp vhome
+        ld hl,(cx)          ; as the BBC MOS: the cursor stays where it is if it is inside
+        ld a,l              ; the new window, else it goes to the window's top left
+        cp e                ; (L = cx, H = cy)
+        jp c,vhome
+        ld a,d
+        cp l
+        jp c,vhome
+        ld a,h
+        cp b
+        jp c,vhome
+        ld a,c
+        cp h
+        jp c,vhome
+        ret
 
 textwin_full:
         xor a

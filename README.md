@@ -130,6 +130,8 @@ rectangles (96-103), parallelograms (112-119), circles and filled circles (144-1
   insert/overtype. ESC is Escape.
 - `INKEY(-n)` works for every key the 480Z has: the BBC key numbers are mapped to the 480Z's keys (COPY is
   REPEAT, TAB is LINE FEED). The firmware keeps F1-F4 to itself, so they only work with `INKEY(-n)`.
+- Keys typed while a program is printing are kept (up to 16) for `GET`/`INKEY`, as on a BBC Micro. Russell's
+  CP/M code reads them to look for Escape and kept only the last one.
 
 ## Sound
 
@@ -178,7 +180,7 @@ The build is:
 | File | What it is |
 |---|---|
 | `src/MAIN, EXEC, EVAL, ASMB, MATH, DATA.Z80` | the interpreter, unchanged |
-| `src/CMOS480.Z80` | from Russell's `CMOS.Z80` (CP/M files and line editor), changed: console output goes to the VDU driver, `INKEY(-n)` to the key matrix, `*FX` added, `*RESET` keeps the M: reservation |
+| `src/CMOS480.Z80` | from Russell's `CMOS.Z80` (CP/M files and line editor), changed: console output goes to the VDU driver, `INKEY(-n)` to the key matrix, `*FX` added, `*RESET` keeps the M: reservation, keys typed during output queued |
 | `src/RML.Z80` | from Russell's `ACORN.Z80` (the Tube edition): parses `MOVE`, `PLOT`, `SOUND` etc. and calls the 480Z MOS |
 | `src/DIST480.Z80` | from Russell's `DIST.Z80`: start-up and the line editor's key table |
 | `src/mos.asm` | the 480Z MOS: interrupts, clock, keyboard, sound, OSBYTE/OSWORD, the RAM bank |

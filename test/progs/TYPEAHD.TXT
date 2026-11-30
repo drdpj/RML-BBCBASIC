@@ -1,0 +1,9 @@
+NEW
+5 *EXEC
+10 MODE 6
+20 PRINT "A":PRINT "B";:V%=VPOS:VDU 28,0,23,39,0:W%=VPOS
+30 T%=TIME:FOR I%=1 TO 1000:PRINT I%;" ";:NEXT:T%=TIME-T%
+40 A$="":REPEAT:K%=INKEY(0):IF K%>0 THEN A$=A$+CHR$K%
+50 UNTIL K%<0
+60 PRINT'"VPOS before/after VDU 28: ";V%;" ";W%'"Loop took ";T%;" cs"'"Typed during the loop: ";A$
+RUN
