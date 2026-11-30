@@ -228,10 +228,13 @@ snd_cs: ld ix,sndch
         or (hl)
         ld (sndact),a
         ret
-.some:  ld a,(sndstyle)     ; 0 melody priority, 1 off, 2 Electron, 3 arpeggio
+.some:  ld a,(discio)        ; a disc call is using CTC 0: time the notes but keep quiet
+        or a
+        jr nz,.mute
+        ld a,(sndstyle)     ; 0 melody priority, 1 off, 2 Electron, 3 arpeggio
         cp 1
         jr nz,.on
-        ld a,0FFh           ; off: notes are timed but not heard
+.mute:  ld a,0FFh           ; off: notes are timed but not heard
         ld (s_cur),a
         jp tone_off
 .on:
@@ -452,6 +455,8 @@ tone_set:                   ; C = channel (0 = noise), B = pitch
         ld a,1
 .go:    di
         ld (tmode),a
+        ld a,1
+        ld (toneon),a
         ld a,d
         ld (tk),a
         ld (tcnt),a
@@ -462,8 +467,13 @@ tone_set:                   ; C = channel (0 = noise), B = pitch
         ei
         ret
 
-tone_off:
+tone_off:                   ; (only when the tone is on: CTC 0 is the disc link's clock, and
+        ld a,(toneon)       ; resetting it on every tick would upset a transfer)
+        or a
+        ret z
         di
+        xor a
+        ld (toneon),a
         ld a,03h
         out (CTC0),a
         ld a,47h            ; back to the disc link's clock

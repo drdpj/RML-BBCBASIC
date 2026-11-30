@@ -379,6 +379,21 @@ G_KEYNEG:
         scf
         ret
 
+; CMOS's BDOS file calls go between these. The disc link's serial clock is CTC 0, which the tone
+; generator also uses, so a disc transfer during a note never finished: stop the tone for the call.
+G_DSKON:                    ; destroys A, F
+        di
+        ld a,1
+        ld (discio),a
+        ld a,0FFh
+        ld (s_cur),a
+        ei
+        jp tone_off
+G_DSKOFF:                   ; destroys A, F (the sequencer sounds the tone again at its next tick)
+        xor a
+        ld (discio),a
+        ret
+
 bdos_s:                     ; BDOS call keeping BC, DE, HL, IX, IY
         push bc
         push de
@@ -652,6 +667,8 @@ s_live: DB 0
 s_arp:  DB 0
 s_sel:  DB 0
 s_cur:  DB 0FFh
+toneon: DB 1                ; CTC 0 is making a tone (1 at start, so the first tone_off sets it up)
+discio: DB 0                ; a BDOS file call is under way (G_DSKON/G_DSKOFF)
 s_curp: DB 0
     IFNDEF LITE
 envs:   DS 16*13

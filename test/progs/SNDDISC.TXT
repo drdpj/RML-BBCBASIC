@@ -1,0 +1,9 @@
+NEW
+5 *EXEC
+10 REM Disc access while notes play: CTC 0 is the disc link clock and the tone generator
+20 MODE 6:F=OPENOUT "SD.DAT":FOR J%=1 TO 300:PRINT#F,"Line "+STR$J%:NEXT:CLOSE#F
+30 FOR I%=1 TO 4:SOUND 1,-15,100,20:NEXT
+40 PRINT "reading":F=OPENIN "SD.DAT":FOR J%=1 TO 300:INPUT#F,A$:NEXT:CLOSE#F
+50 PRINT "read ";A$;", sound queue free ";ADVAL(-6)
+60 SOUND 1,-15,80,10:PRINT "done"
+RUN

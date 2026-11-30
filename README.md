@@ -140,7 +140,8 @@ rectangles (96-103), parallelograms (112-119), circles and filled circles (144-1
 semitones (53 is middle C), channel 0 noise. Pitch envelopes are followed; amplitude only decides whether a note is
 heard. `VDU 7` beeps.
 
-There is one 1-bit speaker, so one note sounds at a time. `*FX210` chooses which:
+The tone generator shares CTC channel 0 with the disc link's clock, so a note goes quiet while the program reads or
+writes a file (it keeps its timing). There is one 1-bit speaker, so one note sounds at a time. `*FX210` chooses which:
 
 | `*FX210,n` | |
 |---|---|
