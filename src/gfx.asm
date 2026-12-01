@@ -421,6 +421,7 @@ vclg:   ld a,(gtype)
         ld (ccol),a
         ld a,(gbga)
         ld (cact),a
+        call colbyte_c      ; the background's pixel pattern (else hspan used the last PLOT's colour)
         ld hl,(gwl)
         ld (ax),hl
         ld hl,(gwb)

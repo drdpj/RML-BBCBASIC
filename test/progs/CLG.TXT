@@ -1,0 +1,9 @@
+NEW
+5 *EXEC
+10 REM CLG clears to the graphics background colour in every graphics mode
+20 FOR M%=0 TO 13:IF M%=3 OR M%=6 OR M%=7 THEN 60
+30 MODE M%:GCOL 0,3:MOVE 100,100:PLOT 101,400,400:GCOL 0,129:CLG
+40 F%=0:FOR X%=0 TO 1200 STEP 200:IF POINT(X%,300)<>1 THEN F%=F%+1
+50 NEXT:R$=R$+" "+STR$M%+":"+STR$F%
+60 NEXT:MODE 6:PRINT "mode:points not background"R$
+RUN
